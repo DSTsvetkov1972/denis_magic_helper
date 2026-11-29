@@ -1,12 +1,14 @@
 #@id511201035090_bot
 import os
+from maxpyin import MaxBot, InlineKeyboard, CallbackButton
+
 MAX_BOT_TOKEN   = "f9LHodD0cOJbWKR-nGwFni7WYT4I4Mh7_OjSYpkQ-jGN9API3gFLOFDknfYty5Cj6LaK0izaw2WLTz1rQ3Kp"
 API     = "https://platform-api2.max.ru"
 CA_BUNDLE = os.path.join(os.getcwd(),"ru-ca.pem")
 
+print(os.path.exists(CA_BUNDLE))
 
-import os
-from maxpyin import MaxBot, InlineKeyboard, CallbackButton
+
 
 def main():
     # token = os.environ["MAX_BOT_TOKEN"]
