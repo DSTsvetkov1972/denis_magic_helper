@@ -46,7 +46,7 @@ async def echo_with_buttons(event: MessageCreated):
 async def on_button(callback: MessageCallback):
     # Название нажатой кнопки = payload
     button_name = callback.callback.payload
-    print(button_name)
+    #print(button_name)
     # await callback.answer(notification=f"Вы нажали: {button_name}")
     await callback.answer()
     # Затем отправляем обычное сообщение в чат
