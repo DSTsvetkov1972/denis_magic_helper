@@ -18,10 +18,16 @@ async def echo_with_buttons(event: MessageCreated):
 
     # Создаём клавиатуру правильным способом (через row и CallbackButton)
     builder = InlineKeyboardBuilder()
-    builder.row(
-        CallbackButton(text=text, payload="echo_button"),
-        CallbackButton(text=f"{text}_1", payload="echo_button")
-    )
+    
+    for good in [
+        'Томат красный', 'Томат красный', 'Томат розовый 5', 'Томат розовый 6', 'Томат зеленый',
+        'Томат сливка', 'Томат черный', 'Томат желтый', 'Томат черри', 'Томат черри черн', 'Томат черри желт']:
+
+
+        builder.row(
+            CallbackButton(text=good, payload=good)
+        )
+
 
     # Отправляем ответ с клавиатурой
     # Важно: в maxapi используется параметр attachments, а не reply_markup
@@ -30,11 +36,22 @@ async def echo_with_buttons(event: MessageCreated):
         attachments=[builder.as_markup()]
     )
 
-@dp.message_callback(F.callback.payload == "echo_button")
+#@dp.message_callback(F.callback.payload == "echo_button")
+#async def on_button(callback: MessageCallback):
+#    # Отвечаем на нажатие кнопки (уведомление пользователю)
+#    # await callback.answer(new_text="Вы нажали на кнопку")
+#    await callback.answer(notification="Вы нажали на кнопку")
+    
+@dp.message_callback()
 async def on_button(callback: MessageCallback):
-    # Отвечаем на нажатие кнопки (уведомление пользователю)
-    await callback.answer(text="Вы нажали на кнопку")
-
+    # Название нажатой кнопки = payload
+    button_name = callback.callback.payload
+    print(button_name)
+    # await callback.answer(notification=f"Вы нажали: {button_name}")
+    await callback.answer()
+    # Затем отправляем обычное сообщение в чат
+    await callback.message.answer(text=f"Вы нажали: {button_name}")
+    
 async def main():
     await dp.start_polling(bot)
 
