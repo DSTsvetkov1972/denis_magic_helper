@@ -2,7 +2,7 @@
 import os
 MAX_BOT_TOKEN   = "f9LHodD0cOJbWKR-nGwFni7WYT4I4Mh7_OjSYpkQ-jGN9API3gFLOFDknfYty5Cj6LaK0izaw2WLTz1rQ3Kp"
 API     = "https://platform-api2.max.ru"
-CA_BUNDLE = os.path.join("app","ru-ca.pem")
+CA_BUNDLE = os.path.join(os.getcwd(),"ru-ca.pem")
 
 
 import os
