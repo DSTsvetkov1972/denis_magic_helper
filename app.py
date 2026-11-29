@@ -3,6 +3,9 @@ from maxapi import Bot, Dispatcher, F
 from maxapi.types import MessageCreated, MessageCallback
 from maxapi.utils.inline_keyboard import InlineKeyboardBuilder
 from maxapi.types.attachments.buttons import CallbackButton
+from maxapi.types import MessageCreated 
+
+from pprint import pprint
 
 # Инициализация (токен лучше вынести в переменные окружения)
 bot = Bot(token="f9LHodD0cOJbWKR-nGwFni7WYT4I4Mh7_OjSYpkQ-jGN9API3gFLOFDknfYty5Cj6LaK0izaw2WLTz1rQ3Kp")
@@ -15,6 +18,7 @@ async def echo_with_buttons(event: MessageCreated):
         return
 
     text = event.message.body.text
+    pprint(event.message.sender)
 
     # Создаём клавиатуру правильным способом (через row и CallbackButton)
     builder = InlineKeyboardBuilder()
@@ -32,7 +36,7 @@ async def echo_with_buttons(event: MessageCreated):
     # Отправляем ответ с клавиатурой
     # Важно: в maxapi используется параметр attachments, а не reply_markup
     await event.message.answer(
-        text=f"Вы сказали: {text}",
+        text=f"{event.message.sender.user_id} {event.message.sender.first_name} {event.message.sender.last_name} сказал: {text}",
         attachments=[builder.as_markup()]
     )
 
@@ -48,6 +52,7 @@ async def on_button(callback: MessageCallback):
     button_name = callback.callback.payload
     #print(button_name)
     # await callback.answer(notification=f"Вы нажали: {button_name}")
+
     await callback.answer()
     # Затем отправляем обычное сообщение в чат
     await callback.message.answer(text=f"Вы нажали: {button_name}")
