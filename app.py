@@ -5,10 +5,18 @@ from maxapi.utils.inline_keyboard import InlineKeyboardBuilder
 from maxapi.types.attachments.buttons import CallbackButton
 from maxapi.types import MessageCreated 
 
+import os#, sys
+#sys.path.append(os.getcwd())
+
+from package.psql import get_goods
+
 from pprint import pprint
+from dotenv import load_dotenv
+
+load_dotenv()
 
 # Инициализация (токен лучше вынести в переменные окружения)
-bot = Bot(token="f9LHodD0cOJbWKR-nGwFni7WYT4I4Mh7_OjSYpkQ-jGN9API3gFLOFDknfYty5Cj6LaK0izaw2WLTz1rQ3Kp")
+bot = Bot(token=os.getenv("BOT_TOKEN"))
 dp = Dispatcher()
 
 @dp.message_created()
@@ -18,15 +26,13 @@ async def echo_with_buttons(event: MessageCreated):
         return
 
     text = event.message.body.text
-    pprint(event.message.sender)
+    # pprint(event.message.sender)
 
     # Создаём клавиатуру правильным способом (через row и CallbackButton)
     builder = InlineKeyboardBuilder()
-    
-    for good in [
-        'Томат красный', 'Томат красный', 'Томат розовый 5', 'Томат розовый 6', 'Томат зеленый',
-        'Томат сливка', 'Томат черный', 'Томат желтый', 'Томат черри', 'Томат черри черн', 'Томат черри желт']:
+    get_goods_res = get_goods(text)
 
+    for good in get_goods_res:
 
         builder.row(
             CallbackButton(text=good, payload=good)
