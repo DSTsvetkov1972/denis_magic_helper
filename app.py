@@ -35,7 +35,7 @@ async def echo_with_buttons(event: MessageCreated):
     for good in get_goods_res:
 
         builder.row(
-            CallbackButton(text=good, payload=good)
+            CallbackButton(text=f"🛒 {good}", payload=good)
         )
 
 
