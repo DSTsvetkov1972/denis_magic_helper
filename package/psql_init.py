@@ -35,8 +35,6 @@ with psycopg.connect(
     engine = create_engine(url, future=True)
 
     df = pd.read_excel(r"c:\Users\tsvetkovds\Downloads\1.xlsx")
-    print(df.head())
-    print("Строк:", len(df))
 
     df.to_sql(
         "goods",
@@ -47,4 +45,3 @@ with psycopg.connect(
         chunksize=1000,
     )
 
-    print("Готово: таблица 'goods' записана.")

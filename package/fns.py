@@ -1,5 +1,5 @@
 import re
-import pyperclip
+#import pyperclip
 from datetime import datetime
 
 # Единицы измерения (можно дополнять)
