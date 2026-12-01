@@ -11,20 +11,25 @@ UNITS = [
 
 # Регулярка: число (целое или с запятой/точкой) + опциональная единица
 UNIT_RE = "|".join(sorted(UNITS, key=len, reverse=True))
-PATTERN = re.compile(
+PATTERN_SPLIT = re.compile(
     rf'(\d+(?:[.,]\d+)?)\s*({UNIT_RE})?(?=\s|$)',
     re.IGNORECASE,
 )
 
-trial = datetime(2026, 12, 6)
-trial_massage = 'Нравится программка? Позолотите ручку!'
+PATTERN_ADD = re.compile(
+    rf'^\s*(?P<name>[^\d\-]+?)\s*-?\s*(?P<qty>\d+)\s*(?P<unit>{UNIT_RE})\s*$',
+    re.IGNORECASE,
+)
+
+PATTERN_DEL = re.compile(r'-\d+')
 
 def split_products(text: str) -> list[tuple[str, str, str]]:
     """
     Возвращает список (название, количество, единица).
     Количество отделяется от названия по числу + единице.
     """
-    matches = list(PATTERN.finditer(text))
+
+    matches = list(PATTERN_SPLIT.finditer(text))
     result = []
     prev_end = 0
 
@@ -44,29 +49,17 @@ def split_products(text: str) -> list[tuple[str, str, str]]:
     return result
 
 
-def to_tsv(items: list[tuple[str, str, str]]) -> str:
-    """Формирует TSV: Название \t Кол-во \t Ед.изм."""
+def sort_text(text):
     
-    lines = ["Название\tКоличество\tЕд.изм.\n"]
-    for name, qty, unit in items:
-        lines.append(f"{name}\t{qty}\t{unit}")
-    return "".join(lines)
-
-
-def main():
-
-    text = pyperclip.paste().strip()
-
-
-    items = split_products(text)
-    tsv = to_tsv(items)
-
-    if datetime.now()<=trial:
-        pyperclip.copy(tsv)
+    if PATTERN_ADD.match(text):
+        return 'add_item'
+    elif PATTERN_DEL.fullmatch(text):
+        return 'del_item'
     else:
-        pyperclip.copy(trial_massage)                
+        return 'add_rem'
 
 
 
 if __name__ == "__main__":
-    main()
+    text = 'ыва-12'
+    print(sort_text(text))

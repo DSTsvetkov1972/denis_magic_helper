@@ -2,14 +2,17 @@ import asyncio
 from maxapi import Bot, Dispatcher, F
 from maxapi.types import MessageCreated, MessageCallback
 from maxapi.utils.inline_keyboard import InlineKeyboardBuilder
-from maxapi.types.attachments.buttons import CallbackButton
-from maxapi.types import MessageCreated 
+from maxapi.types.attachments.buttons import CallbackButton, MessageButton
+from maxapi.types import MessageCreated, BotCommand
 
 import os#, sys
 #sys.path.append(os.getcwd())
 
-from package.psql import get_goods, add_good_to_order, get_order
-from package.fns import split_products
+from package.psql import (get_goods, add_good_to_order, get_all_about_order,
+                          ensure_new_order, get_creating_order_id, add_rem_to_order,
+                          del_item)
+
+from package.fns import split_products, sort_text
 
 from pprint import pprint
 from dotenv import load_dotenv
@@ -20,62 +23,192 @@ load_dotenv()
 bot = Bot(token=os.getenv("BOT_TOKEN"))
 dp = Dispatcher()
 
+
 @dp.message_created()
 async def echo_with_buttons(event: MessageCreated):
     # Проверяем, что пришло текстовое сообщение
     if not event.message.body or not event.message.body.text:
         return
 
-    text = event.message.body.text
-    #print(split_products(text))
-    desire = split_products(text)[0]
-    #print(desire)
-    desired_good, desired_qty, desired_unit = desire
-    # pprint(event.message.sender)
-
-    # Создаём клавиатуру правильным способом (через row и CallbackButton)
-    builder = InlineKeyboardBuilder()
-    get_goods_res = get_goods(desired_good)
+    # Извлекаем данные о клиенте отправившем сообщение
     user_id = event.message.sender.user_id
     user_first_name = event.message.sender.first_name
     user_last_name = event.message.sender.last_name
 
-    for good in get_goods_res:
+    # Если у клиента нет заказа в работе, создаём его
+    ensure_new_order(user_id, user_first_name, user_last_name)
+
+    # Получаем номер заказа в работе у клиента
+    creating_order_id = get_creating_order_id(user_id)
+
+    text = event.message.body.text
+
+    sort_text_res = sort_text(text)
+
+    if sort_text_res=='add_item':
+        print('add_item')
+        wish = split_products(text)[0]
+        #print(wish)
+        wish_good, wish_qty, wish_unit = wish
+        # pprint(event.message.sender)
+
+        # Создаём клавиатуру
+        builder = InlineKeyboardBuilder()
+        get_goods_res = get_goods(wish_good)
+        print(get_goods_res)
+
+
+        for category, articul, good in get_goods_res:
+            
+            builder.row(
+                CallbackButton(
+                    text=f"{good} ({category} {articul})",
+                    payload=f"add_item|{creating_order_id}|{category}|{articul}|{good}|{wish_qty}|{wish_unit}")
+            )
 
         builder.row(
             CallbackButton(
-                text=f"{good}",
-                payload=f"{user_id}|{user_first_name}|{user_last_name}|{good}|{desired_qty}|{desired_unit}")
+                text="Не добавлять",
+                payload=f"add_item_cancel|{creating_order_id}|{category}|{articul}|{good}|{wish_qty}|{wish_unit}")
+        )    
+
+        # Отправляем ответ с клавиатурой
+        info=f"Вы собираетесь добавить в заказ {wish_qty} {wish_unit}:"
+
+    elif sort_text_res=='del_item':
+        info = 'Удалять позиции из заказа я пока-что не умею'
+        # Создаём клавиатуру
+        builder = InlineKeyboardBuilder()
+           
+        builder.row(
+            CallbackButton(
+                text='Да',
+                payload=f"del_item_yes|{creating_order_id}|{text}"
+            ),
+            CallbackButton(
+                text='Нет',
+                payload=f"del_item_no|{creating_order_id}|{text}"
+            )
+        )
+    elif sort_text_res=='add_rem':
+        info = f"Добавить комментарий:\n{text}"
+        # Создаём клавиатуру
+        builder = InlineKeyboardBuilder()
+           
+        builder.row(
+            CallbackButton(
+                text='Да',
+                payload=f"add_rem_yes|{creating_order_id}|{text}"
+            ),
+            CallbackButton(
+                text='Нет',
+                payload=f"add_rem_no|{creating_order_id}|{text}"
+            )
         )
 
-
     # Отправляем ответ с клавиатурой
-    # Важно: в maxapi используется параметр attachments, а не reply_markup
-    sent = await event.message.answer(
-        #text=f"{event.message.sender.user_id} {event.message.sender.first_name} {event.message.sender.last_name} сказал: {text}",
-        #attachments=[builder.as_markup()]
-        text=f"Вы собираетесь добавить в заказ {desired_qty} {desired_unit}:",
+    await event.message.answer(
+        text=info,
+        attachments=[builder.as_markup()]
+    ) 
+
+
+
+@dp.message_callback(F.callback.payload[:7] == "add_rem")
+async def on_button(callback: MessageCallback):
+
+    payload = callback.callback.payload
+    order_id, order_rem = payload.split('|')[1:]
+    if payload[:11] == "add_rem_yes":
+        
+        add_rem_to_order(order_id, order_rem)
+
+    all_about_order = get_all_about_order(order_id)
+    
+    builder = InlineKeyboardBuilder()
+    builder.row(
+        CallbackButton(
+            text="Новый",
+            payload="show_mid"
+        ),
+        CallbackButton(
+            text="Копировать",
+            payload="show_mid"
+        )
+    )
+    
+    # await callback.answer(notification="Готово")
+    await callback.message.edit(
+        text=all_about_order,
+        attachments=[builder.as_markup()]
+    )
+     
+
+@dp.message_callback(F.callback.payload[:8] == "add_item")
+async def on_button(callback: MessageCallback):
+    
+    payload = callback.callback.payload
+    order_id, category, articul, good, qty, unit = payload.split('|')[1:]
+    add_good_to_order(order_id, category, articul, good, qty, unit)
+
+    all_about_order = get_all_about_order(order_id)
+    #print(order)
+    
+    builder = InlineKeyboardBuilder()
+    builder.row(
+        CallbackButton(
+            text="Новый",
+            payload="show_mid"
+        ),
+        CallbackButton(
+            text="Копировать",
+            payload="show_mid"
+        )
+    )
+    
+    # await callback.answer(notification="Готово")
+    await callback.message.edit(
+        text=all_about_order,
         attachments=[builder.as_markup()]
     )
 
-   
 
-@dp.message_callback()
+@dp.message_callback(F.callback.payload[:8] == "del_item")
 async def on_button(callback: MessageCallback):
+    
     payload = callback.callback.payload
-    #print(payload)
-    user_id, user_first_name, user_last_name, good, qty, unit = payload.split('|')
-    add_good_to_order(payload)
-    order = get_order(user_id)
-    #print(order)
+    order_id, good, qty, unit = payload.split('|')[1:]
+    del_item(order_id, good)
 
-    await callback.answer(notification="Готово")
-    await callback.message.edit(
-        text=order,
-        attachments=[],                  # убрать кнопки
+    all_about_order = get_all_about_order(order_id)
+    #print(order)
+    
+    builder = InlineKeyboardBuilder()
+    builder.row(
+        CallbackButton(
+            text="Новый",
+            payload="show_mid"
+        ),
+        CallbackButton(
+            text="Копировать",
+            payload="show_mid"
+        )
     )
     
+    # await callback.answer(notification="Готово")
+    await callback.message.edit(
+        text=all_about_order,
+        attachments=[builder.as_markup()]
+    )
+
+    
 async def main():
+
+    # await bot.set_commands(
+    #    BotCommand(name="start", description="Запустить бота"),
+    #    BotCommand(name="help", description="Показать справку"),
+    #    BotCommand(name="catalog", description="Показать каталог"),
+    #)
     await dp.start_polling(bot)
 
 if __name__ == "__main__":
