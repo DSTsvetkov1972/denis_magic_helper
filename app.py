@@ -68,7 +68,7 @@ async def echo_with_buttons(event: MessageCreated):
 
         builder.row(
             CallbackButton(
-                text="Не добавлять",
+                text="🔴 Не добавлять",
                 payload=f"add_item_cancel|{creating_order_id}|{category}|{articul}|{good}|{wish_qty}|{wish_unit}")
         )    
 
