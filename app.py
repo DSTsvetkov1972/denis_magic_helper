@@ -8,11 +8,11 @@ from maxapi.types import MessageCreated, BotCommand
 import os#, sys
 #sys.path.append(os.getcwd())
 
-from package.psql import (get_goods, add_good_to_order, get_all_about_order,
+from package.psql import (get_goods, add_good_to_order, get_order_info,
                           ensure_new_order, get_creating_order_id, add_rem_to_order,
                           del_item)
 
-from package.fns import split_products, sort_text
+from package.fns import split_products, sort_text, get_order_info_text
 
 from pprint import pprint
 from dotenv import load_dotenv
@@ -55,11 +55,7 @@ async def echo_with_buttons(event: MessageCreated):
         # Создаём клавиатуру
         builder = InlineKeyboardBuilder()
         get_goods_res = get_goods(wish_good)
-        print(get_goods_res)
-
-
         for category, articul, good in get_goods_res:
-            
             builder.row(
                 CallbackButton(
                     text=f"{good} ({category} {articul})",
@@ -74,9 +70,9 @@ async def echo_with_buttons(event: MessageCreated):
 
         # Отправляем ответ с клавиатурой
         info=f"Вы собираетесь добавить в заказ {wish_qty} {wish_unit}:"
+        keyboard = [builder.as_markup()]
 
     elif sort_text_res=='del_item':
-        info = 'Удалять позиции из заказа я пока-что не умею'
         # Создаём клавиатуру
         builder = InlineKeyboardBuilder()
            
@@ -90,8 +86,11 @@ async def echo_with_buttons(event: MessageCreated):
                 payload=f"del_item_no|{creating_order_id}|{text}"
             )
         )
+        info = 'Удалять позиции из заказа я пока-что не умею'
+        keyboard = [builder.as_markup()]
+
     elif sort_text_res=='add_rem':
-        info = f"Добавить комментарий:\n{text}"
+
         # Создаём клавиатуру
         builder = InlineKeyboardBuilder()
            
@@ -106,10 +105,13 @@ async def echo_with_buttons(event: MessageCreated):
             )
         )
 
+        info = f"Добавить комментарий:\n{text}"
+        keyboard = [builder.as_markup()]
+
     # Отправляем ответ с клавиатурой
     await event.message.answer(
         text=info,
-        attachments=[builder.as_markup()]
+        attachments=keyboard
     ) 
 
 
@@ -122,8 +124,6 @@ async def on_button(callback: MessageCallback):
     if payload[:11] == "add_rem_yes":
         
         add_rem_to_order(order_id, order_rem)
-
-    all_about_order = get_all_about_order(order_id)
     
     builder = InlineKeyboardBuilder()
     builder.row(
@@ -136,11 +136,18 @@ async def on_button(callback: MessageCallback):
             payload="show_mid"
         )
     )
-    
-    # await callback.answer(notification="Готово")
+
+    order_info = get_order_info(order_id)
+    info = get_order_info_text(**order_info) 
+
+    if order_info['order_items'] or order_info['order_state'][3]:
+        keyboard = [builder.as_markup()]
+    else:
+        keyboard=[]
+
     await callback.message.edit(
-        text=all_about_order,
-        attachments=[builder.as_markup()]
+        text=info,
+        attachments=keyboard
     )
      
 
@@ -149,9 +156,11 @@ async def on_button(callback: MessageCallback):
     
     payload = callback.callback.payload
     order_id, category, articul, good, qty, unit = payload.split('|')[1:]
-    add_good_to_order(order_id, category, articul, good, qty, unit)
 
-    all_about_order = get_all_about_order(order_id)
+    if not "add_item_cancel" in payload:
+        add_good_to_order(order_id, category, articul, good, qty, unit)
+
+
     #print(order)
     
     builder = InlineKeyboardBuilder()
@@ -166,10 +175,17 @@ async def on_button(callback: MessageCallback):
         )
     )
     
-    # await callback.answer(notification="Готово")
+    order_info = get_order_info(order_id)
+    info = get_order_info_text(**order_info) 
+
+    if order_info['order_items'] or order_info['order_state'][3]:
+        keyboard = [builder.as_markup()]
+    else:
+        keyboard=[]
+
     await callback.message.edit(
-        text=all_about_order,
-        attachments=[builder.as_markup()]
+        text=info,
+        attachments=keyboard
     )
 
 
@@ -179,10 +195,7 @@ async def on_button(callback: MessageCallback):
     payload = callback.callback.payload
     order_id, good, qty, unit = payload.split('|')[1:]
     del_item(order_id, good)
-
-    all_about_order = get_all_about_order(order_id)
-    #print(order)
-    
+  
     builder = InlineKeyboardBuilder()
     builder.row(
         CallbackButton(
@@ -194,11 +207,18 @@ async def on_button(callback: MessageCallback):
             payload="show_mid"
         )
     )
-    
-    # await callback.answer(notification="Готово")
+
+    order_info = get_order_info(order_id)
+    info = get_order_info_text(**order_info) 
+
+    if order_info['order_items'] or order_info['order_state'][3]:
+        keyboard = [builder.as_markup()]
+    else:
+        keyboard=[]
+
     await callback.message.edit(
-        text=all_about_order,
-        attachments=[builder.as_markup()]
+        text=info,
+        attachments=keyboard
     )
 
     

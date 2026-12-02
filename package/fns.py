@@ -59,6 +59,23 @@ def sort_text(text):
         return 'add_rem'
 
 
+    
+
+def get_order_info_text(order_id, order_state, order_items):
+
+        order_state_text = (
+            f"Заказ: {order_id}\n"
+            f"{order_state[0].strftime('%Y-%m-%d %H:%M:%S')}\n"
+            f"{order_state[1]} {order_state[2]}\n"
+            f"{order_state[3]}"
+            )
+
+        order_items_text = ";\n".join(
+            [f"✓ {order_item[2]} (арт.{order_item[1]}) - {order_item[3]}{order_item[4]}" for order_item in order_items])
+
+        answer = f"{ '='*25}\n{order_state_text}\n{ '='*25}\n{order_items_text}."
+        return answer
+
 
 if __name__ == "__main__":
     text = 'ыва-12'

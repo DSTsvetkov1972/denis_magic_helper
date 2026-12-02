@@ -53,7 +53,7 @@ def add_good_to_order(order_id, category, articul, good, qty, unit):
         cur.execute(sql)
 
 
-def get_all_about_order(order_id):
+def get_order_info(order_id):
 
     with psycopg.connect(
         host=os.getenv("DB_HOST"),
@@ -68,26 +68,21 @@ def get_all_about_order(order_id):
 
         sql = f"SELECT updated_at, user_first_name, user_last_name, order_rem FROM order_states WHERE order_id = '{order_id}'"
         cur.execute(sql)
-        res = cur.fetchall()[0]
-
-        order_state = (
-            f"Заказ: {order_id}\n"
-            f"{res[0].strftime('%Y-%m-%d %H:%M:%S')}\n"
-            f"{res[1]} {res[2]}\n"
-            f"{res[3]}"
-            )
+        order_state = cur.fetchall()[0]
+        print(order_state)
 
         sql = f"SELECT category, articul, good, qty, unit FROM order_items WHERE order_id='{order_id}' ORDER BY good"
         cur.execute(sql)
-        res = cur.fetchall()
+        order_items = cur.fetchall()
 
-        order_items = ";\n".join(
-            [f"✓ {good_info[2]} (арт.{good_info[1]}) - {good_info[3]}{good_info[4]}" for good_info in res])
+        return {
+            "order_id": order_id,
+            "order_state": order_state,
+            "order_items": order_items
+            }
 
-        answer = f"{ '='*25}\n{order_state}\n{ '='*25}\n{order_items}."
-        return answer
 
-
+    
 def ensure_new_order(user_id, user_first_name, user_last_name):
 
     with psycopg.connect(
@@ -162,4 +157,4 @@ def del_item(order_id, good):
         cur.execute(sql)
 
 if __name__ == '__main__':
-    get_creating_order_id('109967565')
+    print(get_order_info(2))
