@@ -85,6 +85,6 @@ def get_order_info_text(order_info):
 
 
 if __name__ == "__main__":
-    text = get_order_info(50)
-    print(text)
-    print(get_order_info_text(text))
+    text = "-25"
+
+    print(sort_text(text))
