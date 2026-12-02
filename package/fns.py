@@ -2,6 +2,7 @@ import re
 #import pyperclip
 from datetime import datetime
 
+
 # Единицы измерения (можно дополнять)
 UNITS = [
     "кг", "г", "гр", "мг", "л", "мл",
@@ -61,22 +62,29 @@ def sort_text(text):
 
     
 
-def get_order_info_text(order_id, order_state, order_items):
+def get_order_info_text(order_info):
 
-        order_state_text = (
-            f"Заказ: {order_id}\n"
-            f"{order_state[0].strftime('%Y-%m-%d %H:%M:%S')}\n"
-            f"{order_state[1]} {order_state[2]}\n"
-            f"{order_state[3]}"
-            )
+    order_state= order_info['order_state']
+    order_items = order_info['order_items']    
 
-        order_items_text = ";\n".join(
-            [f"✓ {order_item[2]} (арт.{order_item[1]}) - {order_item[3]}{order_item[4]}" for order_item in order_items])
+    order_state_text = (
+        f"Заказ: {order_state['order_id']}\n"
+        f"{order_state['updated_at'].strftime('%Y-%m-%d %H:%M:%S')}\n"
+        f"{order_state['user_first_name']} {order_state['user_last_name']}\n"
+        f"{order_state['order_rem']}"
+        )
 
+    order_items_text = ";\n".join(
+        [f"✓ {order_item[2]} (арт.{order_item[1]}) - {order_item[3]}{order_item[4]}" for order_item in order_items])
+
+    if order_items:
         answer = f"{ '='*25}\n{order_state_text}\n{ '='*25}\n{order_items_text}."
-        return answer
+    else:
+        answer = f"{ '='*25}\n{order_state_text}\n{ '='*25}"
+    return answer
 
 
 if __name__ == "__main__":
-    text = 'ыва-12'
-    print(sort_text(text))
+    text = get_order_info(50)
+    print(text)
+    print(get_order_info_text(text))
