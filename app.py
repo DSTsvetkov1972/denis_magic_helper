@@ -1,9 +1,9 @@
 import asyncio
 from maxapi import Bot, Dispatcher, F
-from maxapi.types import MessageCreated, MessageCallback
+from maxapi.types import MessageCreated, MessageCallback, BotStarted
 from maxapi.utils.inline_keyboard import InlineKeyboardBuilder
 from maxapi.types.attachments.buttons import CallbackButton, MessageButton
-from maxapi.types import MessageCreated, BotCommand
+from maxapi.types import MessageCreated, Command
 
 from colorama import Fore
 import os#, sys
@@ -298,6 +298,58 @@ async def on_button(callback: MessageCallback):
         text=info,
         attachments=[]
     ) 
+
+
+# Обработчик нажатия кнопки "Начать" (событие BotStarted)
+@dp.bot_started()
+async def bot_started(event: BotStarted):
+
+    # Правильное извлечение данных через объект user
+    user_id = event.user.user_id
+    user_first_name = event.user.first_name
+    user_last_name = getattr(event.user, 'last_name', None)
+
+    # Если у клиента нет заказа в работе, создаём его
+    ensure_new_order(user_id, user_first_name, user_last_name)
+
+    # Получаем номер заказа в работе у клиента
+    current_order_id = get_current_order_id(user_id)
+    current_order_info = get_order_info(current_order_id)
+    info = get_order_info_text(current_order_info)
+
+    builder = InlineKeyboardBuilder()
+    builder.row(
+        CallbackButton(
+            text="Новый",
+            payload=f"new_order|{current_order_id}"
+        ),
+        CallbackButton(
+            text="Копировать",
+            payload=f"copy_order|{current_order_id}"
+        )
+    )
+
+    order_info = get_order_info(current_order_id)
+    info = get_order_info_text(order_info)
+
+    if order_info['order_items'] or order_info['order_state']['order_rem']:
+        keyboard = [builder.as_markup()]
+    else:
+        keyboard = []
+
+    # ✅ Отправка сообщения через метод бота
+    await event.bot.send_message(
+        chat_id=event.chat_id,
+        text=info,
+        attachments=keyboard
+    )
+
+
+# Обработчик команды /start
+@dp.message_created(Command('start'))
+async def hello(event: MessageCreated):
+    await event.message.answer("Пример чат-бота для MAX 💙")
+
 
 async def main():
 
