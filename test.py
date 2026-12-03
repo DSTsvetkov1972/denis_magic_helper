@@ -1,1 +1,0 @@
-print('add_item|'[:8])

@@ -6,9 +6,8 @@ from dotenv import load_dotenv
 
 from colorama import Fore 
 
-# Ищем .env рядом со скриптом и в корне проекта
-env_path = Path(__file__).resolve().parent.parent / ".env"
-load_dotenv(env_path)
+
+load_dotenv()
 
 
 def get_conn():
